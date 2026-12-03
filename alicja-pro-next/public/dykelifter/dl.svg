@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>DL</title>
+  <path fill="#191919" d="M0 0h32v32H0z"/>
+  <path fill="#762B39" d="M2 2h28v28H2z"/>
+  <path fill="#F5F3ED" d="M6 6h6c4 0 6 2 6 6v8c0 4-2 6-6 6H6zm5 4v12h1c1 0 1-1 1-2v-8c0-1 0-2-1-2zm9-4h5v15h3v5h-8z"/>
+</svg>

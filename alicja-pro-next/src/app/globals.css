@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0d0d1a;
+  --foreground: #ededed;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-pixel: var(--font-press-start), monospace;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid #ffee00;
+  outline-offset: 5px;
+}
+
+button {
+  cursor: pointer;
+}
+
+.pixel-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}

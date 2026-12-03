@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>AP</title>
+  <path fill="#000" d="M0 0h32v32H0z"/>
+  <path fill="#e60000" d="M3 3h26v3H3zM3 26h26v3H3z"/>
+  <path fill="#fff" d="M7 9h6l4 14h-4l-.7-3H7.7L7 23H3zm1.5 8h3L10 11.6zM18 9h6a5 5 0 0 1 0 10h-2v4h-4zm4 3v4h1.5a2 2 0 0 0 0-4z"/>
+</svg>
