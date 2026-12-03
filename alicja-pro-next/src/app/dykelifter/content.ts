@@ -20,19 +20,16 @@ export const offers = [
     label: 'własne tempo',
     title: ['indywidualny', 'plan', 'treningowy', 'w Hevy'],
     description: 'plan dopasowany do twoich celów i możliwości',
-    price: '150 zł',
   },
   {
     label: 'stały kontakt',
     title: ['stała', 'współpraca', 'online'],
     description: 'check-in, feedback i aktualizacje planu',
-    price: '200 zł',
   },
   {
     label: 'stacjonarnie',
     title: ['treningi', 'personalne 1:1', 'w Warszawie'],
     description: 'lokalizacja i terminy ustalane indywidualnie',
-    price: '150 zł',
   },
 ]
 

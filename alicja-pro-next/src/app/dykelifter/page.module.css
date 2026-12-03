@@ -20,7 +20,7 @@
   container-type: inline-size;
 }
 
-.site :where(a, button, main):focus-visible {
+.site :where(a, button, main, summary):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
@@ -147,26 +147,39 @@
 .heroCopy { max-width: 34.45rem; letter-spacing: .01em; }
 .heroCopy p + p { max-width: 32.75rem; margin-block-start: .75rem; font-size: 1rem; line-height: 1.56; }
 /* Preserve the hero button's position after removing its supporting copy. */
-.heroAction { width: min(100%, 15.94rem); flex: none; padding-block-end: 2.65rem; }
+.heroAction { display: grid; justify-items: end; width: min(100%, 15.94rem); flex: none; padding-block-end: 2.65rem; }
 
 .cta {
-  display: inline-grid;
-  grid-template-columns: minmax(28px, 1fr) minmax(0, max-content) minmax(28px, 1fr);
+  display: inline-flex;
   align-items: center;
-  width: min(100%, 15.94rem);
-  min-height: 4.44rem;
-  gap: .55rem;
-  padding: .7rem;
+  justify-content: space-between;
+  gap: .85rem;
+  max-width: 100%;
+  min-height: 62px;
+  padding: 6px 6px 6px 1.25rem;
+  border-radius: 9999px;
   background: var(--burgundy);
   color: white;
-  text-align: center;
-  font: 700 1.1667rem/1.4 Arial, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
-.cta::before { content: ''; }
-.cta svg { justify-self: center; }
-.cta:hover { background: var(--ink); }
-.site .cta:focus-visible { outline-color: var(--burgundy); }
+.ctaIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--burgundy);
+}
+
+.cta:hover, .floatingToggle:hover { background: #612230; }
+.cta:active, .floatingToggle:active { background: #531d29; }
+.site :is(.cta, .floatingToggle):focus-visible { outline-color: var(--burgundy); }
 
 .section {
   padding-block-start: calc(var(--reference-unit) * 10.1);
@@ -225,25 +238,15 @@
   letter-spacing: .011em;
 }
 
-.price {
-  margin-block-start: 1rem;
-  border-block-start: 1px solid var(--ink);
-  padding-block-start: .8rem;
-  color: var(--burgundy);
-  font-size: clamp(1.5rem, 2vw, 1.875rem);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
 @media (min-width: 42.001rem) {
   .cards {
-    grid-template-rows: auto auto auto auto;
+    grid-template-rows: auto auto auto;
   }
 
   .card {
     display: grid;
     grid-template-rows: subgrid;
-    grid-row: span 4;
+    grid-row: span 3;
     row-gap: 0;
   }
 
@@ -282,10 +285,67 @@
   letter-spacing: .127em;
   line-height: 1.55;
 }
-.audienceGrid article p, .faqGrid article p { margin-block-start: 1.15rem; letter-spacing: .01em; }
+.audienceGrid article p { margin-block-start: 1.15rem; letter-spacing: .01em; }
 
 .faqGrid { margin-block-start: calc(var(--reference-unit) * 2.15); }
-.faqColumn { display: grid; align-content: start; gap: 1.45rem; }
+.faqColumn { align-self: start; }
+
+.faqItem { border-block-start: 1px solid var(--ink); }
+.faqItem:last-child { border-block-end: 1px solid var(--ink); }
+
+.faqItem summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 1rem;
+  min-height: 44px;
+  padding: .85rem .25rem .85rem 0;
+  color: var(--burgundy);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faqItem summary::-webkit-details-marker { display: none; }
+
+.faqIcon {
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+}
+
+.faqIcon::before, .faqIcon::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: .875rem;
+  height: 2px;
+  background: currentColor;
+}
+
+.faqIcon::after { transform: rotate(90deg); }
+.faqItem[open] .faqIcon::after { transform: none; }
+
+.faqAnswer p {
+  padding-block: .2rem 1.15rem;
+  letter-spacing: .01em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) {
+    .faqItem::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 180ms ease, content-visibility 180ms allow-discrete;
+    }
+
+    .faqItem[open]::details-content { grid-template-rows: 1fr; }
+
+    .faqAnswer {
+      min-block-size: 0;
+      overflow: clip;
+    }
+  }
+}
 
 .contact { padding-block-end: calc(var(--reference-unit) * 18.6); }
 .contactBody { width: min(100%, 34.45rem); margin: calc(var(--reference-unit) * 4.65) auto 0; }
@@ -323,8 +383,7 @@
   .hero > .label { margin-inline-start: 0; }
   .tagline { font-size: min(17cqi, clamp(2.2rem, 14.5cqi, 4rem)); }
   .heroBottom { flex-direction: column; align-items: start; gap: 1.25rem; }
-  .heroAction { width: min(100%, 15.94rem); align-self: center; padding-block-end: 3.25rem; }
-  .cta { min-height: 3.5rem; }
+  .heroAction { width: min(100%, 15.94rem); align-self: center; justify-items: center; padding-block-end: 3.25rem; }
   .sectionTitle { font-size: min(23cqi, clamp(2.8rem, 12cqi, 4.4rem)); }
   .process { margin-inline-start: 0; }
   .process ol { gap: 1.2rem; }
@@ -334,7 +393,7 @@
   .card h3 { font-size: min(16cqi, clamp(2.25rem, 8.5cqi, 3.25rem)); }
   .card h3 span { display: inline; }
   .offerDescription { margin-block-start: 0; }
-  .faqGrid, .faqColumn { gap: 1.45rem; }
+  .faqColumn:first-child .faqItem:last-child { border-block-end: 0; }
   .faqGrid { margin-block-start: 1.5rem; }
   .audienceIntro, .contactBody { margin-block-start: 1.4rem; }
   .contactBody p { margin-block-end: 1.6rem; }
@@ -443,60 +502,58 @@
   pointer-events: auto;
 }
 
-.floatingLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .6rem;
-  min-height: 44px;
-  padding-inline: .85rem;
-  background: var(--burgundy);
-  color: white;
-  font: 700 .9rem/1.3 Arial, sans-serif;
-  white-space: nowrap;
+.compactCta {
+  min-height: 52px;
+  font-size: .9375rem;
 }
 
-.floatingLink svg { width: 20px; flex: none; }
-.floatingLink:hover { background: var(--ink); }
-.site :is(.floatingLink, .floatingToggle):focus-visible { outline-color: var(--burgundy); }
+.compactCta .ctaIcon { width: 40px; height: 40px; }
 .floatingMobile { display: none; }
 
 @media (max-width: 42rem) {
-  .floatingDesktop { display: none; }
+  .floating .floatingDesktop { display: none; }
+  .floating[data-visible='true'] { pointer-events: none; }
 
   .floatingMobile {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    width: 44px;
-    background: var(--burgundy);
-    border-radius: 22px;
+    justify-items: end;
+    pointer-events: none;
   }
 
-  .floatingMobile[data-expanded='true'] { width: 12.5rem; }
+  .floatingToggle, .floatingReveal { grid-area: 1 / 1; }
 
   .floatingToggle {
-    grid-area: 1 / 2;
-    width: 44px;
-    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
+    background: var(--burgundy);
     color: white;
-    font: 1.25rem/1 Arial, sans-serif;
   }
 
   .floatingReveal {
-    grid-area: 1 / 1;
-    min-width: 0;
-    overflow: clip;
-    border-radius: 22px 0 0 22px;
+    clip-path: inset(0 0 0 100% round 9999px);
     opacity: 0;
   }
 
-  .floatingMobile[data-expanded='true'] .floatingReveal { opacity: 1; }
-  .floatingReveal .floatingLink:focus-visible { outline: 2px solid white; outline-offset: -5px; }
+  .floatingReveal .cta { white-space: nowrap; }
+
+  .floating[data-visible='true'] .floatingMobile[data-expanded='false'] .floatingToggle,
+  .floating[data-visible='true'] .floatingMobile[data-expanded='true'] .floatingReveal { pointer-events: auto; }
+
+  .floatingMobile[data-expanded='true'] .floatingToggle { opacity: 0; }
+  .floatingMobile[data-expanded='true'] .floatingReveal {
+    clip-path: inset(-6px round 9999px);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .wordmark, .floating { transition: opacity 160ms ease, transform 160ms ease; }
-  .floatingMobile { transition: width 180ms ease; }
-  .floatingReveal { transition: opacity 160ms ease; }
+  .cta, .floatingToggle { transition: background-color 180ms ease, opacity 180ms ease; }
+  .cta svg, .floatingToggle svg { transition: transform 180ms ease; }
+  .cta:hover svg, .floatingToggle:hover svg { transform: translate(2px, -2px); }
+  .floatingReveal { transition: clip-path 200ms ease, opacity 180ms ease; }
 }

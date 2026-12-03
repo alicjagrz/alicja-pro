@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { sections } from './content'
-import { TrainLink } from './train-link'
+import { TrainArrow, TrainLink } from './train-link'
 import styles from './page.module.css'
 
 export function SiteControls() {
@@ -132,7 +132,7 @@ export function SiteControls() {
     function collapseOnEscape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || drawer.current?.open) return
       setExpanded(false)
-      if (floating.current?.contains(document.activeElement)) toggle.current?.focus()
+      if (floating.current?.contains(document.activeElement)) requestAnimationFrame(() => toggle.current?.focus())
     }
 
     document.addEventListener('pointerdown', collapseOutside)
@@ -223,21 +223,25 @@ export function SiteControls() {
         data-visible={ctaVisible && !drawerOpen}
         data-menu-open={drawerOpen}
       >
-        <TrainLink className={`${styles.floatingLink} ${styles.floatingDesktop}`} />
+        <TrainLink className={`${styles.compactCta} ${styles.floatingDesktop}`} />
         <div ref={floating} className={styles.floatingMobile} data-expanded={expanded}>
           <button
             type="button"
             ref={toggle}
             className={styles.floatingToggle}
-            aria-label={expanded ? 'Zwiń przycisk treningu' : 'Pokaż przycisk „trenuj ze mną”'}
+            aria-label='Pokaż przycisk „trenuj ze mną”'
+            inert={expanded}
             aria-expanded={expanded}
             aria-controls="floating-train"
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => {
+              setExpanded(true)
+              requestAnimationFrame(() => document.getElementById('floating-train')?.querySelector('a')?.focus({ preventScroll: true }))
+            }}
           >
-            {expanded && <span aria-hidden="true">×</span>}
+            <TrainArrow />
           </button>
           <div id="floating-train" className={styles.floatingReveal} inert={!expanded} aria-hidden={!expanded}>
-            <TrainLink className={styles.floatingLink} />
+            <TrainLink className={styles.compactCta} />
           </div>
         </div>
       </div>

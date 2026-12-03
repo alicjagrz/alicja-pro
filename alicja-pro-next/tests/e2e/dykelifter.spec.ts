@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { faq } from '../../src/app/dykelifter/content'
 
 const route = '/dykelifter/'
 const headings = [
@@ -28,7 +29,7 @@ test('renders Polish content, isolated metadata and the Hevy links', async ({ pa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dyke Lifter')
   await expect(page.locator('#oferta article')).toHaveCount(3)
   await expect(page.locator('#dla-kogo article')).toHaveCount(6)
-  await expect(page.locator('#faq article')).toHaveCount(8)
+  await expect(page.locator('#faq details')).toHaveCount(8)
   const links = page.getByRole('link', { name: 'trenuj ze mną', exact: true })
   await expect(links).toHaveCount(2)
   await expect(page.getByText('przejdź do miejsca na krótki formularz kontaktowy Hevy Coach')).toHaveCount(0)
@@ -142,10 +143,13 @@ test('keeps desktop navigation and training CTA available without moving the her
   await nav.getByRole('link', { name: 'oferta' }).click()
   await expect(floating).toBeVisible()
   await expect(floating).toHaveAttribute('href', 'https://app.hevycoach.com/dykelifter/join')
-  const prices = page.locator('#oferta article p:last-child')
-  await expect(prices).toHaveText(['150 zł', '200 zł', '150 zł'])
-  const priceOffsets = await prices.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top))
-  expect(new Set(priceOffsets).size).toBe(1)
+  const offers = page.locator('#oferta article')
+  await expect(page.locator('#oferta')).not.toContainText(/\d+\s*zł/)
+  const layout = await offers.evaluateAll((cards) => cards.map((card) => ({
+    height: card.getBoundingClientRect().height,
+    descriptionTop: card.lastElementChild?.getBoundingClientRect().top,
+  })))
+  expect(layout).toEqual(Array(3).fill(layout[0]))
   await expect(page.getByText('02 / wybór')).toHaveCount(0)
 
   await brand.click()
@@ -159,7 +163,7 @@ test('expands mobile training CTA before navigating and collapses on outside tap
   try {
     await page.goto(`${route}#oferta`)
     const floating = page.locator('[data-visible]')
-    const toggle = floating.getByRole('button')
+    const toggle = floating.locator('button')
     const link = floating.getByRole('link', { name: 'trenuj ze mną' })
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(link).toBeHidden()
@@ -170,13 +174,14 @@ test('expands mobile training CTA before navigating and collapses on outside tap
     await expect(page).toHaveURL(/#oferta$/)
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await expect(link).toHaveAttribute('href', 'https://app.hevycoach.com/dykelifter/join')
-    expect(await toggle.boundingBox()).toEqual(dot)
+    const pill = await link.boundingBox()
+    expect(pill!.x + pill!.width).toBeCloseTo(dot!.x + dot!.width, 0)
+    expect(dot?.width).toBe(52)
 
     await page.touchscreen.tap(20, 200)
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await toggle.focus()
     await page.keyboard.press('Enter')
-    await page.keyboard.press('Tab')
     await expect(link).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -190,41 +195,127 @@ test('expands mobile training CTA before navigating and collapses on outside tap
 test('locks background scroll, traps focus and restores the CTA when the drawer closes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${route}#oferta`)
+  await page.evaluate(() => document.fonts.ready)
+
   const trigger = page.getByRole('button', { name: 'Otwórz menu' })
   const drawer = page.getByRole('dialog', { name: 'Menu nawigacji' })
   const close = drawer.getByRole('button', { name: 'Zamknij menu' })
   const floating = page.locator('[data-visible]')
+  const toggle = floating.locator('button')
+  const root = page.locator('html')
+  const initialOverflow = await root.evaluate((element) => getComputedStyle(element).overflowY)
+  const scrollY = () => page.evaluate(() => window.scrollY)
+
   await expect(floating).toHaveAttribute('data-visible', 'true')
-  await floating.getByRole('button').click()
-  const position = await page.evaluate(() => window.scrollY)
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  const position = await scrollY()
 
   await trigger.click()
+  await expect(drawer).toBeVisible()
   await expect(page.locator('header button')).toHaveAttribute('aria-expanded', 'true')
   await expect(close).toBeFocused()
-  await expect(drawer.getByRole('link', { name: 'oferta' })).toHaveAttribute('aria-current', 'location')
+  await expect(root).toHaveCSS('overflow-y', 'hidden')
   await expect(floating).toHaveAttribute('data-visible', 'false')
+
   await page.mouse.move(20, 200)
   await page.mouse.wheel(0, 400)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position)
+  // Wheel input can scroll asynchronously after Playwright dispatches it.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  }))
+  expect(Math.abs(await scrollY() - position), 'scroll remains locked behind the drawer').toBeLessThanOrEqual(1)
+
   await page.keyboard.press('Shift+Tab')
   await expect(drawer.getByRole('link', { name: 'kontakt' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(close).toBeFocused()
   await page.keyboard.press('Escape')
+
   await expect(drawer).toBeHidden()
   await expect(trigger).toBeFocused()
-  await expect(floating.getByRole('button')).toHaveAttribute('aria-expanded', 'true')
-  expect(await page.evaluate(() => window.scrollY)).toBe(position)
+  await expect(root).toHaveCSS('overflow-y', initialOverflow)
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(Math.abs(await scrollY() - position), 'closing restores the previous scroll position').toBeLessThanOrEqual(1)
+
+  await page.mouse.wheel(0, 400)
+  await expect.poll(scrollY, { message: 'the page scrolls again after closing the drawer' }).toBeGreaterThan(position + 1)
+})
+
+test('dismisses the drawer via backdrop, close button and desktop resize', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(route)
+
+  const trigger = page.getByRole('button', { name: 'Otwórz menu' })
+  const drawer = page.getByRole('dialog', { name: 'Menu nawigacji' })
 
   await trigger.click()
-  await page.mouse.click(15, 200)
+  const bounds = await drawer.boundingBox()
+  expect(bounds).not.toBeNull()
+  await page.mouse.click(bounds!.x / 2, 200)
   await expect(drawer).toBeHidden()
+  await expect(trigger).toBeFocused()
+
   await trigger.click()
-  await close.click()
+  await drawer.getByRole('button', { name: 'Zamknij menu' }).click()
   await expect(drawer).toBeHidden()
+  await expect(trigger).toBeFocused()
+
   await trigger.click()
+  await expect(drawer).toBeVisible()
   await page.setViewportSize({ width: 1025, height: 844 })
   await expect(drawer).toBeHidden()
   await expect(page.locator('header nav a').first()).toBeFocused()
-  expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('')
+  await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
 })
+
+test('marks the active section in the drawer after using a navigation link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(route)
+  await page.evaluate(() => document.fonts.ready)
+
+  const trigger = page.getByRole('button', { name: 'Otwórz menu' })
+  const drawer = page.getByRole('dialog', { name: 'Menu nawigacji' })
+  const offer = drawer.getByRole('link', { name: 'oferta' })
+  await trigger.click()
+  await offer.click()
+  await expect(page).toHaveURL(/#oferta$/)
+  await expect(page.getByRole('heading', { name: 'oferta', exact: true })).toBeInViewport()
+
+  await trigger.click()
+  await expect(offer).toHaveAttribute('aria-current', 'location')
+})
+
+
+for (const [width, height] of [[1680, 994], [820, 1180], [390, 844]]) {
+  test(`FAQ answers toggle independently at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto(`${route}#faq`)
+    const items = page.locator('#faq details')
+    await expect(items).toHaveCount(faq.length)
+    await expect(page.locator('#faq details[open]')).toHaveCount(0)
+
+    for (const [index, [question, answer]] of faq.entries()) {
+      const item = items.nth(index)
+      await expect(item.locator('summary')).toHaveText(question)
+      await expect(item.locator('p')).toHaveText(answer)
+      await expect(item.locator('p')).toBeHidden()
+    }
+
+    const first = items.nth(0)
+    const second = items.nth(1)
+    await first.locator('summary').click()
+    await expect(first.locator('p')).toBeVisible()
+    await second.locator('summary').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#faq details[open]')).toHaveCount(2)
+    await expect(first.locator('p')).toBeVisible()
+    await expect(second.locator('p')).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(second.locator('p')).toBeHidden()
+    await expect(first.locator('p')).toBeVisible()
+    await first.locator('summary').click()
+    await expect(page.locator('#faq details[open]')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  })
+}

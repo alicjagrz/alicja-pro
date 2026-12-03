@@ -40,12 +40,11 @@ export default function DykeLifterPage() {
           <section id="oferta" className={`${styles.section} ${styles.offer}`}>
             <h2 className={styles.sectionTitle}>oferta</h2>
             <div className={styles.cards}>
-              {offers.map(({ label, title, description, price }) => (
+              {offers.map(({ label, title, description }) => (
                 <article className={styles.card} key={label}>
                   <p className={styles.label}>{label}</p>
                   <h3>{title.map((line, index) => <span key={line}>{index > 0 && ' '}{line}</span>)}</h3>
                   <p className={styles.offerDescription}>{description}</p>
-                  <p className={styles.price}>{price}</p>
                 </article>
               ))}
             </div>
@@ -70,10 +69,13 @@ export default function DykeLifterPage() {
               {[faq.slice(0, 4), faq.slice(4)].map((column) => (
                 <div className={styles.faqColumn} key={column[0][0]}>
                   {column.map(([question, answer]) => (
-                    <article key={question}>
-                      <h3>{question}</h3>
-                      <p>{answer}</p>
-                    </article>
+                    <details className={styles.faqItem} key={question}>
+                      <summary>
+                        <h3>{question}</h3>
+                        <span className={styles.faqIcon} aria-hidden="true" />
+                      </summary>
+                      <div className={styles.faqAnswer}><p>{answer}</p></div>
+                    </details>
                   ))}
                 </div>
               ))}
